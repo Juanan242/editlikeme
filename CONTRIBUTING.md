@@ -20,7 +20,7 @@ Keep each pull request to one issue. Small pull requests get reviewed faster.
 
 ## Local setup
 
-The project is written in Python. Setup and test commands will be listed here once the first code lands.
+The project is written in Python. The setup and check commands are in [`AGENTS.md`](AGENTS.md#commands).
 
 You will also need:
 

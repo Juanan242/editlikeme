@@ -6,7 +6,14 @@ These are the rules for any AI coding agent (Claude Code, Codex, Cursor and othe
 
 ## Commands
 
-To be filled in with the first code: install, run tests, lint.
+```bash
+pip install -e ".[dev]"          # install with dev tools
+ruff check . && ruff format .    # lint and format
+python scripts/check_private.py  # personal paths, media, private terms
+pytest                           # tests
+```
+
+CI runs the same steps on Windows and Ubuntu. The required check is the job named `tests`.
 
 ## Rules, and why
 
