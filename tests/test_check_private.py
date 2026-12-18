@@ -7,13 +7,17 @@ check_private = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_private)
 
 
+# The sample paths are built at runtime so this file does not trip the check itself.
+WINDOWS_PATH = "C:" + "\\Users\\someone\\x.mkv"
+UNIX_PATH = "/" + "home/someone/videos"
+
+
 def test_flags_windows_user_path():
-    problems = check_private.check_file("a.py", 'p = "C:\\\\Users\\\\someone\\\\x.mkv"', [])
-    assert len(problems) == 1
+    assert len(check_private.check_file("a.py", f'p = "{WINDOWS_PATH}"', [])) == 1
 
 
 def test_flags_unix_home_path():
-    assert check_private.check_file("a.md", "see /home/someone/videos", [])
+    assert check_private.check_file("a.md", f"see {UNIX_PATH}", [])
 
 
 def test_neutral_paths_and_mentions_pass():
