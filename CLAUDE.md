@@ -4,21 +4,19 @@ Python CLI and agent skill that learns how a creator edits, edits new raw footag
 
 ## Commands
 
-To be filled in with the first code (install, tests, lint).
+To be filled in with the first code: install, run tests, lint.
 
-## Layout
+## Rules, and why
 
-- `src/editlikeme/`: the Python package (CLI: `learn`, `edit`, `review`).
-- `skill/`: the agent skill (`SKILL.md` and references).
-- `tests/`: tests and small made-up `.drt` fixtures.
-- `docs/`: design notes.
+- Write code, comments, docs, commits and pull requests in English, because the project is meant for an international audience.
+- One issue per pull request, on a branch named `feat/<issue>-<slug>`, `fix/<issue>-<slug>` or `chore/<slug>`. Small pull requests are reviewed faster.
+- Do not add `Co-Authored-By` or other AI attribution lines to commits or pull requests. The maintainer wants the history to show only the human author.
+- Changes to `.drt` reading or writing need a test with a fixture. A silently corrupted timeline is the worst failure this tool can have, and only a test catches it.
+- `.drt` code uses the standard library only, so the core stays easy to install and audit.
+- Never overwrite the user's source `.drt` or media, and write only inside the output folder the user chose. This is covered by tests, so keep them passing rather than working around them.
+- Do not edit tests in `tests/acceptance/` to make a change pass. If a test looks wrong, say so and ask.
+- Merging and publishing are the maintainer's job: do not merge pull requests or publish packages.
 
-## Rules
+## Checked by CI, not by memory
 
-- Write code, comments, docs, commits and pull requests in English.
-- One issue per pull request. Branch names: `feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `chore/<slug>`.
-- Every change to `.drt` reading or writing needs a test with a fixture.
-- Never commit real media, projects, personal paths, channel names or credentials. Fixtures use neutral paths such as `C:/media/clip01.mkv`.
-- Write only inside the output folder the user chose. Never overwrite the user's source `.drt` or media.
-- Keep dependencies few: the `.drt` code uses the standard library only.
-- Do not add `Co-Authored-By` or other AI attribution lines to commits or pull requests.
+CI fails the pull request if it finds real media, personal paths (such as `C:/Users/`), channel names or credentials in the diff. Fixtures use neutral paths such as `C:/media/clip01.mkv`.
