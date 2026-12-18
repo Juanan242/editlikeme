@@ -10,7 +10,6 @@ To be filled in with the first code: install, run tests, lint.
 
 - Write code, comments, docs, commits and pull requests in English, because the project is meant for an international audience.
 - One issue per pull request, on a branch named `feat/<issue>-<slug>`, `fix/<issue>-<slug>` or `chore/<slug>`. Small pull requests are reviewed faster.
-- Do not add `Co-Authored-By` or other AI attribution lines to commits or pull requests. The maintainer wants the history to show only the human author.
 - Changes to `.drt` reading or writing need a test with a fixture. A silently corrupted timeline is the worst failure this tool can have, and only a test catches it.
 - `.drt` code uses the standard library only, so the core stays easy to install and audit.
 - Never overwrite the user's source `.drt` or media, and write only inside the output folder the user chose. This is covered by tests, so keep them passing rather than working around them.
