@@ -37,7 +37,7 @@ You will also need:
 
 You are welcome to use Claude Code, Codex, Cursor or any other agent. Please:
 
-- Read [`CLAUDE.md`](CLAUDE.md), which describes the rules for agents in this repository.
+- Read [`AGENTS.md`](AGENTS.md), which describes the rules for agents in this repository.
 - Review the code yourself before opening the pull request. You are responsible for what you submit.
 
 ## Code of conduct

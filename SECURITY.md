@@ -19,3 +19,7 @@ EditLikeMe reads and writes DaVinci Resolve timeline files (`.drt`) and runs ffm
 - A crafted `.drt` or media file that makes EditLikeMe write outside the output folder or run commands.
 - Leaks of local paths or personal data into generated files.
 - Instructions in the agent skill that could make an AI agent run unsafe commands.
+
+## What is not a vulnerability
+
+EditLikeMe runs ffmpeg and a local transcription model on the media you give it, and reads the timeline files you give it. Running it on a file you do not trust is therefore like opening that file in other video tools, and that alone is not a vulnerability. The cases above, where a crafted file makes EditLikeMe do more than it was asked to, are in scope.

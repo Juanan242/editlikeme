@@ -2,6 +2,7 @@
 # and what agents are allowed to do.
 /.github/                 @Juanan242
 /.claude/                 @Juanan242
+/AGENTS.md                @Juanan242
 /CLAUDE.md                @Juanan242
 /REVIEW.md                @Juanan242
 /tests/acceptance/        @Juanan242
