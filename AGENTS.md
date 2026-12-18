@@ -3,7 +3,7 @@
 Python CLI and agent skill that learns how a creator edits, edits new raw footage in that style, and writes DaVinci Resolve timelines (`.drt`) that import into the free version with native transitions and titles.
 
 These are the rules for any AI coding agent (Claude Code, Codex, Cursor and others) working in this repository.
-Python CLI and agent skill that learns how a creator edits, edits new raw footage in that style, and writes DaVinci Resolve timelines (`.drt`) that import into the free version with native transitions and titles.
+
 ## Commands
 
 To be filled in with the first code: install, run tests, lint.
