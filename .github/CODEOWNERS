@@ -1,0 +1,10 @@
+# Changes to these paths need the maintainer's eye: they decide what CI checks
+# and what agents are allowed to do.
+/.github/                 @Juanan242
+/.claude/                 @Juanan242
+/AGENTS.md                @Juanan242
+/CLAUDE.md                @Juanan242
+/REVIEW.md                @Juanan242
+/tests/acceptance/        @Juanan242
+/scripts/                 @Juanan242
+/pyproject.toml           @Juanan242
