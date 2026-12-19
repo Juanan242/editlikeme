@@ -212,6 +212,31 @@ class Track:
         self._drt._touch()
         return Item(wrapper[0], self._drt, wrapper)
 
+    def add_copy_of(self, item: Item, *, start: int, duration: int) -> Item:
+        """Put a copy of an item, which may come from another file, on this track.
+
+        The copy gets new ids, the given start and duration, and its place in
+        start order. Everything else about it (type, style, effects) is kept.
+        """
+        container = self.element.find("Items")
+        if container is None or item._wrapper is None:
+            raise DrtError("cannot add an item to a track without <Items>")
+        wrapper = copy.deepcopy(item._wrapper)
+        for element in wrapper.iter():
+            if "DbId" in element.attrib:
+                element.set("DbId", str(uuid.uuid4()))
+        position = len(container)
+        for index, existing in enumerate(container):
+            if _start_of(existing) > start:
+                position = index
+                break
+        container.insert(position, wrapper)
+        self._drt._touch()
+        new = Item(wrapper[0], self._drt, wrapper)
+        new.start = start
+        new.duration = duration
+        return new
+
     def sort(self) -> None:
         """Order the items by start. Items that start together keep their order."""
         container = self.element.find("Items")
