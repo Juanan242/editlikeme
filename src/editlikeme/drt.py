@@ -16,8 +16,10 @@ this module exposes, and the fraction is kept until the value is changed.
 
 from __future__ import annotations
 
+import copy
 import re
 import struct
+import uuid
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -71,9 +73,10 @@ class Item:
     Values that are not modelled stay reachable through :attr:`element`.
     """
 
-    def __init__(self, element: ET.Element, drt: Drt) -> None:
+    def __init__(self, element: ET.Element, drt: Drt, wrapper: ET.Element | None = None) -> None:
         self.element = element
         self._drt = drt
+        self._wrapper = wrapper
 
     def _text(self, tag: str) -> str | None:
         child = self.element.find(tag)
@@ -130,6 +133,10 @@ class Item:
         """First frame used from the source file, in timeline frames."""
         return self._frames("In")
 
+    @source_in.setter
+    def source_in(self, value: int) -> None:
+        self._set_frames("In", value)
+
     @property
     def end(self) -> int | None:
         if self.start is None or self.duration is None:
@@ -181,7 +188,42 @@ class Track:
         container = self.element.find("Items")
         if container is None:
             return []
-        return [Item(wrapper[0], self._drt) for wrapper in container if len(wrapper)]
+        return [Item(wrapper[0], self._drt, wrapper) for wrapper in container if len(wrapper)]
+
+    def remove(self, item: Item) -> None:
+        """Take an item off this track."""
+        container = self.element.find("Items")
+        if container is None or item._wrapper is None or item._wrapper not in list(container):
+            raise DrtError("the item is not on this track")
+        container.remove(item._wrapper)
+        self._drt._touch()
+
+    def duplicate(self, item: Item) -> Item:
+        """Put a copy of an item right after it, with new ids. Returns the copy."""
+        container = self.element.find("Items")
+        wrappers = [] if container is None else list(container)
+        if item._wrapper is None or item._wrapper not in wrappers:
+            raise DrtError("the item is not on this track")
+        wrapper = copy.deepcopy(item._wrapper)
+        for element in wrapper.iter():
+            if "DbId" in element.attrib:
+                element.set("DbId", str(uuid.uuid4()))
+        container.insert(wrappers.index(item._wrapper) + 1, wrapper)
+        self._drt._touch()
+        return Item(wrapper[0], self._drt, wrapper)
+
+    def sort(self) -> None:
+        """Order the items by start. Items that start together keep their order."""
+        container = self.element.find("Items")
+        if container is None:
+            return
+        wrappers = list(container)
+        ordered = sorted(wrappers, key=_start_of)
+        if ordered != wrappers:
+            for wrapper in wrappers:
+                container.remove(wrapper)
+            container.extend(ordered)
+            self._drt._touch()
 
     def __iter__(self) -> Iterator[Item]:
         return iter(self.items)
@@ -311,6 +353,11 @@ class Drt:
         finally:
             temporary.unlink(missing_ok=True)
         return path
+
+
+def _start_of(wrapper: ET.Element) -> int:
+    parsed = parse_frames(wrapper[0].findtext("Start")) if len(wrapper) else None
+    return 0 if parsed is None else parsed[0]
 
 
 def _same_file(first: Path, second: Path) -> bool:
