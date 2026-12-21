@@ -17,6 +17,9 @@ Import > Timeline* and the markers with *File > Import > Timeline Markers from
 EDL*. (Markers are written as an EDL because DaVinci keeps them in a part of
 the `.drt` that cannot be written safely.)
 
+Read `rules.json` in the style folder (see `review-format.md`) before writing a
+plan: it holds what the creator corrected before.
+
 ## The plan
 
 All times are **seconds in the raw timeline, before anything is cut**, as in
