@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from editlikeme import __version__
-from editlikeme.analyze import analyze_audio, write_analysis
+from editlikeme.analyze import analyze_audio, analyze_scenes, write_analysis
 from editlikeme.drt import Drt, DrtError
 from editlikeme.media import MediaError
 from editlikeme.style import write_style
@@ -38,6 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument(
                 "--out", type=Path, default=Path("editlikeme-analysis"), help="output folder"
             )
+            sub.add_argument("--no-scenes", action="store_true", help="skip picture changes")
             sub.add_argument("--no-transcribe", action="store_true", help="only find silences")
             sub.add_argument(
                 "--language", default="", help="spoken language, e.g. es (default: detect)"
@@ -62,6 +63,8 @@ def _analyze(args: argparse.Namespace) -> int:
         if not args.no_transcribe:
             transcriber = SherpaTranscriber(args.model, args.language)
         analysis = analyze_audio(args.files, args.out / "work", transcriber=transcriber)
+        if not args.no_scenes:
+            analyze_scenes(analysis)
         path = write_analysis(analysis, args.out)
     except (MediaError, TranscribeError, OSError) as error:
         print(f"editlikeme analyze: {error}", file=sys.stderr)
