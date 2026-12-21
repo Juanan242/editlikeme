@@ -284,3 +284,23 @@ def test_failed_save_leaves_no_partial_file(tmp_path):
         drt.save(missing)
     assert not missing.exists()
     assert list(tmp_path.glob("**/*.part")) == []
+
+
+def test_tags_with_two_colons_are_read_and_written_back(tmp_path):
+    # DaVinci writes tags like this when clips have grade versions.
+    path = minimal_drt(
+        tmp_path / "versions.drt",
+        "<VideoTrackVec><Element><Sm2TiTrack DbId='t'><Items><Element><Sm2TiVideoClip DbId='c'>"
+        "<Start>0</Start><Duration>10</Duration>"
+        "<ListMgt::LmVersionTable DbId='v'><A::B::C/><Note>a::b</Note></ListMgt::LmVersionTable>"
+        "</Sm2TiVideoClip></Element></Items></Sm2TiTrack></Element></VideoTrackVec>",
+    )
+    drt = Drt.read(path)
+    drt.video_tracks[0].items[0].duration = 5
+    written = drt.to_bytes().decode("utf-8")
+    assert '<ListMgt::LmVersionTable DbId="v">' in written
+    assert "</ListMgt::LmVersionTable>" in written
+    assert "<A::B::C/>" in written
+    assert "<Note>a::b</Note>" in written
+    assert "_dc_" not in written
+    assert Drt.read(drt.save(tmp_path / "out.drt")).video_tracks[0].items[0].duration == 5
