@@ -55,5 +55,6 @@ A plan with a mistake is refused with a message that says what to fix
 ## Limits
 
 - Whole frame rates only (not 29.97 or 59.94 yet).
-- Transitions and sounds are cloned from the style's `template.drt`, so they
-  need the same tracks to exist in the raw timeline.
+- Video and audio tracks your style needs are added if the raw timeline does
+  not have them. A transition sound whose track is taken by the footage goes to
+  the next free audio track, or to a new one.
