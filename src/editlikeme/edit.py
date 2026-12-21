@@ -183,24 +183,36 @@ def _transition_sound(result, raw, template, style, transition: Item) -> None:
         if transition.name not in sound["with_transitions"]:
             continue
         source = _template_item(template, sound["track"], sound["name"])
-        target = next((t for t in raw.tracks if t.label == sound["track"]), None)
-        if source is None or target is None:
-            result.warnings.append(
-                f"no sound added at a {transition.name}: "
-                f"track {sound['track']} or the sound is missing"
-            )
+        if source is None:
+            result.warnings.append(f"no sound added at a {transition.name}: it is not in the style")
             return
         start = transition.start + sound["offset_from_transition_start"]
         length = sound["duration_frames"]["typical"]
+        target = _ensure_track(raw, template, sound["track"])
         if _occupied(target, start, length):
-            result.warnings.append(
-                f"no sound added at a {transition.name}: track {target.label} already has a clip "
-                "there; leave a track free for transition sounds"
-            )
-            return
+            # The raw footage may use that track: take the next free one, or add one.
+            higher = [t for t in raw.audio_tracks if t.index > target.index]
+            free = next((t for t in higher if not _occupied(t, start, length)), None)
+            target = free or raw.add_track("audio", _track_name(template, sound["track"]))
         target.add_copy_of(source, start=start, duration=length)
         result.summary["sounds"] = result.summary.get("sounds", 0) + 1
         return
+
+
+def _track_name(template: Template, label: str) -> str:
+    track = next((t for t in template.drt.tracks if t.label == label), None)
+    return "" if track is None else track.element.findtext("UserDefinedName") or ""
+
+
+def _ensure_track(raw: Drt, template: Template, label: str) -> Track:
+    """The track ``label`` (``V2``, ``A3``) of the timeline, adding it if it is not there."""
+    kind = "video" if label.startswith("V") else "audio"
+    tracks = raw.video_tracks if kind == "video" else raw.audio_tracks
+    wanted = int(label[1:])
+    while len(tracks) < wanted:
+        raw.add_track(kind, _track_name(template, f"{label[0]}{len(tracks) + 1}"))
+        tracks = raw.video_tracks if kind == "video" else raw.audio_tracks
+    return tracks[wanted - 1]
 
 
 def _occupied(track: Track, start: int, length: int) -> bool:
@@ -234,9 +246,8 @@ def _title(raw, template, style, entry, start, rate) -> None:
     if learned is None:
         raise PlanError("the style has no title to copy; learn from a timeline that has one")
     length = max(1, round(entry["duration"] * rate))
-    target = next((t for t in raw.tracks if t.label == learned["track"]), None)
-    if target is not None:
-        _require_free(target, raw.origin + start, length, f"the title {entry['text']!r}")
+    target = _ensure_track(raw, template, learned["track"])
+    _require_free(target, raw.origin + start, length, f"the title {entry['text']!r}")
     add_title(
         raw,
         template,
@@ -254,9 +265,9 @@ def _overlay(raw, template, style, entry, start, rate, origin) -> None:
         known = [o["name"] for o in style["overlays"]]
         raise PlanError(f"the style has no overlay called {entry['name']!r}; it has {known}")
     source = _template_item(template, learned["track"], learned["name"])
-    target = next((t for t in raw.tracks if t.label == learned["track"]), None)
-    if source is None or target is None:
-        raise PlanError(f"track {learned['track']} is missing, so the overlay cannot be added")
+    if source is None:
+        raise PlanError(f"the overlay {entry['name']!r} is not in the style template")
+    target = _ensure_track(raw, template, learned["track"])
     seconds = entry.get("duration")
     length = round(seconds * rate) if seconds else learned["duration_frames"]["typical"]
     _require_free(target, origin + start, max(1, length), f"the overlay {entry['name']!r}")

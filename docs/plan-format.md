@@ -17,6 +17,9 @@ Import > Timeline* and the markers with *File > Import > Timeline Markers from
 EDL*. (Markers are written as an EDL because DaVinci keeps them in a part of
 the `.drt` that cannot be written safely.)
 
+Read `rules.json` in the style folder (see `review-format.md`) before writing a
+plan: it holds what the creator corrected before.
+
 ## The plan
 
 All times are **seconds in the raw timeline, before anything is cut**, as in
@@ -52,5 +55,10 @@ A plan with a mistake is refused with a message that says what to fix
 ## Limits
 
 - Whole frame rates only (not 29.97 or 59.94 yet).
-- Transitions and sounds are cloned from the style's `template.drt`, so they
-  need the same tracks to exist in the raw timeline.
+- Video and audio tracks your style needs are added if the raw timeline does
+  not have them. A transition sound whose track is taken by the footage goes to
+  the next free audio track, or to a new one.
+- `edit` keeps the audio the raw timeline has. It cannot separate voice from
+  game sound or change volume. If one stream of your recording is a mix that
+  already contains your voice, put the separated files on the raw timeline
+  before exporting it, or muting a phrase on the voice track will not silence it.

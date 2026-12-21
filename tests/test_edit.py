@@ -74,11 +74,25 @@ def test_the_sound_of_the_transition_comes_with_it(style):
     assert [i.start - ORIGIN for i in sounds] == [105]  # the outro fade has no sound of its own
 
 
-def test_a_sound_is_not_put_on_top_of_other_audio(style):
+def test_a_sound_goes_to_a_new_track_when_its_track_is_taken(style):
     result = build(style_dir=style, free_sound_track=False)
-    assert relative(result.drt.audio_tracks[1]) == [(0, 60), (60, 120), (210, 90)]
-    assert result.summary.get("sounds") is None
-    assert any("already has a clip" in warning for warning in result.warnings)
+    a1, a2, a3 = result.drt.audio_tracks
+    assert relative(a2) == [(0, 60), (60, 120), (210, 90)]
+    assert relative(a3) == [(105, 40)]
+    assert result.warnings == []
+
+
+def test_missing_tracks_are_added_to_a_raw_timeline_with_only_one(style, tmp_path):
+    raw = raw_timeline()
+    vector = raw._root.find("VideoTrackVec")
+    vector.remove(list(vector)[1])  # a raw timeline often has only V1
+    result = build_edit(raw, Plan.from_dict(PLAN), style)
+    paths = write_edit(result, tmp_path / "out")
+    again = Drt.read(paths[0])
+    v1, v2 = again.video_tracks
+    assert [i.kind for i in v2] == [ItemKind.TITLE, ItemKind.VIDEO_CLIP]
+    ids = [e.get("DbId") for e in again._root.iter() if e.get("DbId")]
+    assert len(ids) == len(set(ids))
 
 
 def test_a_title_is_not_put_on_top_of_another(style):

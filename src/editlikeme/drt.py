@@ -29,6 +29,10 @@ from xml.etree import ElementTree as ET
 __all__ = ["Drt", "DrtError", "Item", "ItemKind", "Track", "parse_frames"]
 
 SEQUENCE_PREFIX = "SeqContainer/"
+# DaVinci names some tags like ``ListMgt::LmVersionTable``, which XML parsers
+# reject. They are renamed while the file is in memory and restored on write.
+_TAG_NAME = re.compile(rb"</?[A-Za-z_][\w.-]*(?:::[\w.-]+)+")
+_COLONS = "_dc._"
 _FRAMES = re.compile(r"^(-?\d+)(?:\|([0-9a-fA-F]+))?$")
 
 
@@ -340,6 +344,32 @@ class Drt:
     def is_modified(self) -> bool:
         return self._dirty
 
+    def add_track(self, kind: str, name: str = "") -> Track:
+        """Add an empty ``"video"`` or ``"audio"`` track above the ones there are.
+
+        It is a copy of the last track of that kind without its items, so it
+        belongs to this timeline. ``name`` is the name DaVinci shows.
+        """
+        vector = self._root.find("VideoTrackVec" if kind == "video" else "AudioTrackVec")
+        wrappers = [] if vector is None else [w for w in vector if len(w)]
+        if not wrappers:
+            raise DrtError(f"the timeline has no {kind} track to copy")
+        wrapper = copy.deepcopy(wrappers[-1])
+        track = wrapper[0]
+        items = track.find("Items")
+        if items is not None:
+            for child in list(items):
+                items.remove(child)
+        for element in wrapper.iter():
+            if "DbId" in element.attrib:
+                element.set("DbId", str(uuid.uuid4()))
+        title = track.find("UserDefinedName")
+        if title is not None:
+            title.text = name or None
+        vector.append(wrapper)
+        self._touch()
+        return self._tracks(vector.tag, kind)[-1]
+
     def _tracks(self, vector: str, kind: str) -> list[Track]:
         container = self._root.find(vector)
         if container is None:
@@ -402,7 +432,7 @@ def _parse_sequence(data: bytes) -> tuple[str, ET.Element]:
         raise DrtError("timeline file has no <Sm2SequenceContainer>")
     parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
     try:
-        parser.feed(data)
+        parser.feed(_TAG_NAME.sub(lambda m: m.group().replace(b"::", _COLONS.encode()), data))
         root = parser.close()
     except ET.ParseError as error:
         raise DrtError(f"timeline file is not valid XML: {error}") from error
@@ -415,5 +445,6 @@ def _serialize_sequence(header: str, root: ET.Element) -> bytes:
     """Write the XML the way DaVinci does: CRLF, one space per level, ``<a/>``."""
     ET.indent(root, space=" ")
     body = ET.tostring(root, encoding="unicode").replace(" />", "/>")
+    body = re.sub(r"</?[^\s<>/]+", lambda m: m.group().replace(_COLONS, "::"), body)
     text = (header + body + "\n").replace("\r\n", "\n").replace("\n", "\r\n")
     return text.encode("utf-8")

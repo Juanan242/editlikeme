@@ -4,7 +4,7 @@ import sys
 import pytest
 
 from editlikeme import __version__
-from editlikeme.cli import COMMANDS, NOT_IMPLEMENTED, main
+from editlikeme.cli import COMMANDS, main
 
 
 def test_version(capsys):
@@ -21,10 +21,12 @@ def test_no_command_prints_help(capsys):
         assert name in out
 
 
-@pytest.mark.parametrize("command", sorted(set(COMMANDS) - {"learn", "analyze", "edit"}))
-def test_placeholder_commands_fail_clearly(command, capsys):
-    assert main([command]) == NOT_IMPLEMENTED
-    assert "not implemented yet" in capsys.readouterr().err
+@pytest.mark.parametrize("command", sorted(COMMANDS))
+def test_every_command_explains_itself(command, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main([command, "--help"])
+    assert exit_info.value.code == 0
+    assert command in capsys.readouterr().out
 
 
 def test_runs_as_module():
