@@ -18,6 +18,7 @@ __all__ = [
     "MediaInfo",
     "detect_silences",
     "extract_audio",
+    "scene_changes",
     "find_tool",
     "probe",
     "speech_between",
@@ -51,6 +52,7 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
 class MediaInfo:
     duration: float  # seconds
     audio_streams: int
+    video_streams: int = 0
 
 
 def probe(path: Path) -> MediaInfo:
@@ -74,8 +76,10 @@ def probe(path: Path) -> MediaInfo:
         duration = float(data["format"]["duration"])
     except (KeyError, ValueError, TypeError) as error:
         raise MediaError(f"{path} has no readable duration") from error
-    audio = sum(1 for s in data.get("streams", []) if s.get("codec_type") == "audio")
-    return MediaInfo(duration=duration, audio_streams=audio)
+    kinds = [s.get("codec_type") for s in data.get("streams", [])]
+    return MediaInfo(
+        duration=duration, audio_streams=kinds.count("audio"), video_streams=kinds.count("video")
+    )
 
 
 def extract_audio(source: Path, stream: int, target: Path, *, rate: int = 16000) -> Path:
@@ -159,3 +163,64 @@ def speech_between(
     if duration - cursor >= min_speech:
         speech.append((cursor, duration))
     return speech
+
+
+_PTS_TIME = re.compile(r"pts_time:(-?[\d.]+)")
+_SCORE = re.compile(r"lavfi\.scene_score=([\d.]+)")
+OVERVIEW_FPS = 4  # pictures per second in the first, fast pass
+WINDOW_BEFORE = 1.0 / OVERVIEW_FPS + 0.25  # seconds searched before a candidate
+WINDOW_AFTER = 0.1
+
+
+def _scores(
+    source: Path,
+    threshold: float,
+    *,
+    fps: int | None,
+    start: float = 0.0,
+    length: float | None = None,
+) -> list[tuple[float, float]]:
+    """``(time, score)`` of the pictures that differ from the one before by over ``threshold``.
+
+    Pictures are shrunk to 96x54 first, which is all a cut needs and is much faster.
+    Times are in seconds from the start of the file.
+    """
+    command = [find_tool("ffmpeg"), "-v", "error", "-nostats"]
+    if start > 0:
+        command += ["-ss", f"{start:.3f}"]
+    command += ["-i", str(source)]
+    if length is not None:
+        command += ["-t", f"{length:.3f}"]
+    chain = ([f"fps={fps}"] if fps else []) + [
+        "scale=96:54",
+        f"select='gt(scene,{threshold})'",
+        "metadata=print:file=-",
+    ]
+    command += ["-an", "-sn", "-vf", ",".join(chain), "-f", "null", "-"]
+    found, time = [], None
+    for line in _run(command).stdout.splitlines():
+        if (match := _PTS_TIME.search(line)) is not None:
+            time = float(match.group(1))
+        elif (match := _SCORE.search(line)) is not None and time is not None:
+            found.append((start + time, float(match.group(1))))
+            time = None
+    return found
+
+
+def scene_changes(
+    source: Path, duration: float, *, threshold: float = 0.3
+) -> list[tuple[float, float]]:
+    """Find the times where the picture changes sharply, as ``(seconds, score)``.
+
+    A first pass looks at a few pictures per second to find where changes are;
+    a second pass looks at every picture around each one to give the exact
+    frame. ``threshold`` is between 0 and 1: lower finds more changes.
+    """
+    refined: dict[int, tuple[float, float]] = {}
+    for time, _ in _scores(source, threshold, fps=OVERVIEW_FPS):
+        begin = max(time - WINDOW_BEFORE, 0.0)
+        end = min(time + WINDOW_AFTER, duration)
+        exact = _scores(source, threshold, fps=None, start=begin, length=end - begin)
+        best = max(exact, key=lambda pair: pair[1]) if exact else (time, threshold)
+        refined.setdefault(round(best[0] * 10), best)
+    return sorted((round(t, 3), round(score, 3)) for t, score in refined.values())

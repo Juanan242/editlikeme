@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import media, transcribe
 
-__all__ = ["ANALYSIS_NAME", "FORMAT_VERSION", "analyze_audio", "write_analysis"]
+__all__ = ["ANALYSIS_NAME", "FORMAT_VERSION", "analyze_audio", "analyze_scenes", "write_analysis"]
 
 ANALYSIS_NAME = "analysis.json"
 FORMAT_VERSION = 1
@@ -72,6 +72,30 @@ def analyze_audio(
         "inputs": inputs,
         "audio": tracks,
     }
+
+
+def analyze_scenes(analysis: dict, *, threshold: float = 0.3) -> None:
+    """Add the scene changes of every input of ``analysis`` to it, as ``analysis["scenes"]``.
+
+    Each entry has the ``input`` index and its ``changes`` (``time`` in seconds from the
+    start of the timeline, and ``score`` from 0 to 1). Inputs without a picture have none.
+    """
+    scenes = []
+    for index, entry in enumerate(analysis["inputs"]):
+        source = Path(entry["file"])
+        found = []
+        if media.probe(source).video_streams:
+            found = media.scene_changes(source, entry["duration"], threshold=threshold)
+        scenes.append(
+            {
+                "input": index,
+                "changes": [
+                    {"time": _t(entry["offset"] + time), "score": score} for time, score in found
+                ],
+            }
+        )
+    analysis["scenes"] = scenes
+    analysis["settings"]["scene_threshold"] = threshold
 
 
 def _transcribe(

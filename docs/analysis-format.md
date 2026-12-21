@@ -33,7 +33,15 @@ to `<out>/work/`.
 | `format` | Version of this format (`1`). |
 | `settings` | `noise_db` and `min_silence` used to find silences. |
 | `inputs` | One entry per file, in order: `file`, `duration`, `offset` (where it starts on the timeline) and `audio_streams`. |
+| `scenes` | One entry per file with a picture, in the same order as `inputs`: `input` and `changes`, a list of `{"time": s, "score": 0-1}`. Absent with `--no-scenes`. |
 | `audio` | One entry per audio stream of each file: `input` (index in `inputs`), `stream`, `silences`, `speech` and `transcript`. |
+
+A scene change is a frame that differs sharply from the one before (a cut or a
+camera change). `time` is the exact frame. The score is how big the change is;
+only changes above `scene_threshold` (0.3 in `settings`) are listed. To stay
+fast on long recordings it first looks at 4 small pictures per second and then
+checks every frame only around each candidate. A fade or a slow dissolve is
+not a sharp change and is usually missed.
 
 `silences` and `speech` are lists of `{"start": s, "end": s}`. A silence is
 sound quieter than −35 dB for at least 0.25 s. `speech` is what lies between
