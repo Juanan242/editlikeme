@@ -34,7 +34,7 @@ def write_edl(
         color = MARKER_KINDS[kind]
         clean = note.replace("|", "/").replace("\n", " ")
         lines.append(f"{number:03d}  001      V     C        {start} {end} {start} {end}  ")
-        lines.append(f" |C:Resolve{color} |M:{clean} |D:1")
+        lines.append(f" |C:ResolveColor{color} |M:{clean} |D:1")
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8", newline="\r\n")
     return path

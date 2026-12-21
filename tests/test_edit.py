@@ -39,8 +39,19 @@ def relative(items):
     return [(i.start - ORIGIN, i.duration) for i in items]
 
 
-def build(plan=PLAN, style_dir=None, **kwargs):
-    return build_edit(Drt.read(BASE), Plan.from_dict(plan), style_dir, **kwargs)
+def raw_timeline(*, free_sound_track=True):
+    """The raw fixture; its A2 is left empty so transition sounds have room."""
+    raw = Drt.read(BASE)
+    if free_sound_track:
+        sounds = raw.audio_tracks[1]
+        for item in sounds.items:
+            sounds.remove(item)
+    return raw
+
+
+def build(plan=PLAN, style_dir=None, *, free_sound_track=True, **kwargs):
+    raw = raw_timeline(free_sound_track=free_sound_track)
+    return build_edit(raw, Plan.from_dict(plan), style_dir, **kwargs)
 
 
 def test_the_plan_is_applied_to_the_raw_timeline(style):
@@ -63,9 +74,22 @@ def test_the_sound_of_the_transition_comes_with_it(style):
     assert [i.start - ORIGIN for i in sounds] == [105]  # the outro fade has no sound of its own
 
 
+def test_a_sound_is_not_put_on_top_of_other_audio(style):
+    result = build(style_dir=style, free_sound_track=False)
+    assert relative(result.drt.audio_tracks[1]) == [(0, 60), (60, 120), (210, 90)]
+    assert result.summary.get("sounds") is None
+    assert any("already has a clip" in warning for warning in result.warnings)
+
+
+def test_a_title_is_not_put_on_top_of_another(style):
+    title = {"text": "A", "start": 0.5, "duration": 1.0}
+    with pytest.raises(PlanError, match="on top of another"):
+        build({"format": 1, "titles": [title, {**title, "start": 1.0}]}, style)
+
+
 def test_a_mute_leaves_a_gap_only_on_its_track(style):
     plan = {**PLAN, "transitions": [], "outro": None, "mute": [{"start": 5.0, "end": 5.5}]}
-    result = build(plan, style)
+    result = build(plan, style, free_sound_track=False)
     assert relative(result.drt.audio_tracks[1]) == [(0, 60), (60, 180), (270, 30)]
     assert relative(result.drt.audio_tracks[0]) == [(0, 60), (60, 60), (120, 180)]
     assert result.summary["muted"] == 1
@@ -81,8 +105,8 @@ def test_markers_land_where_the_moments_end_up_after_the_cuts(style, tmp_path):
     edl = (tmp_path / "out" / "markers.edl").read_text(encoding="utf-8")
     assert "01:00:00:30 01:00:00:31" in edl
     assert "01:00:03:00" in edl
-    assert "|C:ResolveYellow |M:is this cut right? |D:1" in edl
-    assert "|C:ResolveGreen |M:check the title |D:1" in edl
+    assert "|C:ResolveColorYellow |M:is this cut right? |D:1" in edl
+    assert "|C:ResolveColorGreen |M:check the title |D:1" in edl
 
 
 def test_the_output_is_written_and_reads_back(style, tmp_path):

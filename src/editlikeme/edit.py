@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .drt import Drt, DrtError, Item, ItemKind
+from .drt import Drt, DrtError, Item, ItemKind, Track
 from .markers import write_edl
 from .native import Template, add_title, add_transition
 from .plan import Plan, PlanError
@@ -190,13 +190,33 @@ def _transition_sound(result, raw, template, style, transition: Item) -> None:
                 f"track {sound['track']} or the sound is missing"
             )
             return
-        target.add_copy_of(
-            source,
-            start=transition.start + sound["offset_from_transition_start"],
-            duration=sound["duration_frames"]["typical"],
-        )
+        start = transition.start + sound["offset_from_transition_start"]
+        length = sound["duration_frames"]["typical"]
+        if _occupied(target, start, length):
+            result.warnings.append(
+                f"no sound added at a {transition.name}: track {target.label} already has a clip "
+                "there; leave a track free for transition sounds"
+            )
+            return
+        target.add_copy_of(source, start=start, duration=length)
         result.summary["sounds"] = result.summary.get("sounds", 0) + 1
         return
+
+
+def _occupied(track: Track, start: int, length: int) -> bool:
+    """Whether a clip or title already uses some of these frames of a track.
+
+    DaVinci drops an item that lands on top of another, without saying so.
+    """
+    return any(
+        item.kind != ItemKind.TRANSITION and item.start < start + length and item.end > start
+        for item in track
+    )
+
+
+def _require_free(track: Track, start: int, length: int, what: str) -> None:
+    if _occupied(track, start, length):
+        raise PlanError(f"{what} would land on top of another item on track {track.label}")
 
 
 def _template_item(template: Template, label: str, name: str) -> Item | None:
@@ -213,12 +233,16 @@ def _title(raw, template, style, entry, start, rate) -> None:
     learned = learned or (style["titles"][0] if style["titles"] else None)
     if learned is None:
         raise PlanError("the style has no title to copy; learn from a timeline that has one")
+    length = max(1, round(entry["duration"] * rate))
+    target = next((t for t in raw.tracks if t.label == learned["track"]), None)
+    if target is not None:
+        _require_free(target, raw.origin + start, length, f"the title {entry['text']!r}")
     add_title(
         raw,
         template,
         str(entry["text"]),
         start,
-        max(1, round(entry["duration"] * rate)),
+        length,
         style=learned["name"],
         track=learned["track"],
     )
@@ -235,6 +259,7 @@ def _overlay(raw, template, style, entry, start, rate, origin) -> None:
         raise PlanError(f"track {learned['track']} is missing, so the overlay cannot be added")
     seconds = entry.get("duration")
     length = round(seconds * rate) if seconds else learned["duration_frames"]["typical"]
+    _require_free(target, origin + start, max(1, length), f"the overlay {entry['name']!r}")
     target.add_copy_of(source, start=origin + start, duration=max(1, length))
 
 
@@ -264,7 +289,13 @@ def _outro(result, raw, template, style, transition: str | None, origin: int) ->
             if target is None:
                 result.warnings.append(f"track {track.label} is missing; part of the outro skipped")
                 break
-            target.add_copy_of(item, start=end + (item.start - first), duration=item.duration)
+            start = end + (item.start - first)
+            if _occupied(target, start, item.duration):
+                result.warnings.append(
+                    f"track {track.label} is taken after the end; part of the outro skipped"
+                )
+                break
+            target.add_copy_of(item, start=start, duration=item.duration)
     result.summary["outro"] = 1
     if transition:
         learned = _named(style["transitions"], transition, "name", "type")
