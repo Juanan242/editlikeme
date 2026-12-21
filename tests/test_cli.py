@@ -21,7 +21,7 @@ def test_no_command_prints_help(capsys):
         assert name in out
 
 
-@pytest.mark.parametrize("command", sorted(set(COMMANDS) - {"learn", "analyze"}))
+@pytest.mark.parametrize("command", sorted(set(COMMANDS) - {"learn", "analyze", "edit"}))
 def test_placeholder_commands_fail_clearly(command, capsys):
     assert main([command]) == NOT_IMPLEMENTED
     assert "not implemented yet" in capsys.readouterr().err
