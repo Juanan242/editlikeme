@@ -29,6 +29,10 @@ from xml.etree import ElementTree as ET
 __all__ = ["Drt", "DrtError", "Item", "ItemKind", "Track", "parse_frames"]
 
 SEQUENCE_PREFIX = "SeqContainer/"
+# DaVinci names some tags like ``ListMgt::LmVersionTable``, which XML parsers
+# reject. They are renamed while the file is in memory and restored on write.
+_TAG_NAME = re.compile(rb"</?[A-Za-z_][\w.-]*(?:::[\w.-]+)+")
+_COLONS = "_dc._"
 _FRAMES = re.compile(r"^(-?\d+)(?:\|([0-9a-fA-F]+))?$")
 
 
@@ -402,7 +406,7 @@ def _parse_sequence(data: bytes) -> tuple[str, ET.Element]:
         raise DrtError("timeline file has no <Sm2SequenceContainer>")
     parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
     try:
-        parser.feed(data)
+        parser.feed(_TAG_NAME.sub(lambda m: m.group().replace(b"::", _COLONS.encode()), data))
         root = parser.close()
     except ET.ParseError as error:
         raise DrtError(f"timeline file is not valid XML: {error}") from error
@@ -415,5 +419,6 @@ def _serialize_sequence(header: str, root: ET.Element) -> bytes:
     """Write the XML the way DaVinci does: CRLF, one space per level, ``<a/>``."""
     ET.indent(root, space=" ")
     body = ET.tostring(root, encoding="unicode").replace(" />", "/>")
+    body = re.sub(r"</?[^\s<>/]+", lambda m: m.group().replace(_COLONS, "::"), body)
     text = (header + body + "\n").replace("\r\n", "\n").replace("\n", "\r\n")
     return text.encode("utf-8")
