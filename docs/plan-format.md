@@ -58,3 +58,7 @@ A plan with a mistake is refused with a message that says what to fix
 - Video and audio tracks your style needs are added if the raw timeline does
   not have them. A transition sound whose track is taken by the footage goes to
   the next free audio track, or to a new one.
+- `edit` keeps the audio the raw timeline has. It cannot separate voice from
+  game sound or change volume. If one stream of your recording is a mix that
+  already contains your voice, put the separated files on the raw timeline
+  before exporting it, or muting a phrase on the voice track will not silence it.
