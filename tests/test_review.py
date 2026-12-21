@@ -199,3 +199,13 @@ def test_edit_shows_the_rules(edited, tmp_path, capsys):
     )
     assert code == 0
     assert "rule: Trim harder (why: slow)" in capsys.readouterr().out
+
+
+def test_the_same_file_twice_in_the_media_pool_is_one_source():
+    final = version()
+    for track in final.tracks:
+        for item in track:
+            node = item.element.find("MediaRef")
+            if node is not None and node.text:
+                node.text = "another-id-for-the-same-file"
+    assert review(version(), final)["changes"] == []

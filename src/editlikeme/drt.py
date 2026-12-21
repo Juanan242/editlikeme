@@ -344,6 +344,32 @@ class Drt:
     def is_modified(self) -> bool:
         return self._dirty
 
+    def add_track(self, kind: str, name: str = "") -> Track:
+        """Add an empty ``"video"`` or ``"audio"`` track above the ones there are.
+
+        It is a copy of the last track of that kind without its items, so it
+        belongs to this timeline. ``name`` is the name DaVinci shows.
+        """
+        vector = self._root.find("VideoTrackVec" if kind == "video" else "AudioTrackVec")
+        wrappers = [] if vector is None else [w for w in vector if len(w)]
+        if not wrappers:
+            raise DrtError(f"the timeline has no {kind} track to copy")
+        wrapper = copy.deepcopy(wrappers[-1])
+        track = wrapper[0]
+        items = track.find("Items")
+        if items is not None:
+            for child in list(items):
+                items.remove(child)
+        for element in wrapper.iter():
+            if "DbId" in element.attrib:
+                element.set("DbId", str(uuid.uuid4()))
+        title = track.find("UserDefinedName")
+        if title is not None:
+            title.text = name or None
+        vector.append(wrapper)
+        self._touch()
+        return self._tracks(vector.tag, kind)[-1]
+
     def _tracks(self, vector: str, kind: str) -> list[Track]:
         container = self._root.find(vector)
         if container is None:

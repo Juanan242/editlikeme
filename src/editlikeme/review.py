@@ -152,7 +152,8 @@ def _is_effects(drt: Drt, track: Track) -> bool:
 
 
 def _media(item: Item) -> str:
-    return item.media_ref or item.media_path or item.name or ""
+    # The path first: the same file can be in the media pool twice, with two ids.
+    return (item.media_path or "").lower() or item.media_ref or item.name or ""
 
 
 def _clips(track: Track) -> list[Item]:
