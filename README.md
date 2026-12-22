@@ -1,50 +1,54 @@
-# EditLikeMe
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="EditLikeMe: teach your AI agent to edit like you" width="100%">
+</p>
 
-**Teach your AI agent to edit like you**, in the free version of DaVinci Resolve.
+<p align="center">
+  <a href="https://github.com/Juanan242/editlikeme/actions/workflows/tests.yml"><img src="https://github.com/Juanan242/editlikeme/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/DaVinci%20Resolve-free%20version-ff6b6b" alt="Works with the free version of DaVinci Resolve">
+  <img src="https://img.shields.io/badge/python-3.10%2B-4f7cff" alt="Python 3.10 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2fbf8f" alt="MIT licence"></a>
+</p>
 
-EditLikeMe learns how you edit from a video you already finished. Your agent
-then decides what to cut in new footage, and EditLikeMe builds a timeline with
-your own transitions, titles, sounds and overlays, ready to import. You fix
-what you don't like, and it remembers why.
+<p align="center">
+  <b>Show it one video you edited. Your agent edits the next one your way.</b>
+</p>
 
-- **Native timelines.** It writes DaVinci's own `.drt` format, so transitions
-  and titles stay editable instead of turning into generic ones.
-- **No Studio licence.** It works with files you import and export by hand, so
-  the free version is enough.
-- **Local and safe.** Python on your computer. Your project and footage are
-  never overwritten.
+<p align="center">
+  <img src="docs/assets/timeline.svg" alt="Illustration: raw footage is cut, then titles, transitions, sounds and overlays are added" width="100%">
+  <br><sub>Illustration of one edit</sub>
+</p>
 
-> **Early version.** Tested with DaVinci Resolve 21.0.2 on Windows. The tests
-> also run on Ubuntu. macOS has not been tried.
+## ⚡ Try it
 
-## How it works
+Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
 
+```text
+Set up https://github.com/Juanan242/editlikeme for me and read its README and docs.
+Then learn my editing style from a finished timeline and help me edit my next video.
+Tell me what to export from DaVinci Resolve, and ask me when you are not sure.
 ```
- your finished video ──> learn ──> your style
-                                       │
- new raw footage ──> analyze ──> your agent writes plan.json
-                                       │
-                                     edit ──> edited.drt ──> you fix it in DaVinci
-                                                                   │
-                                  remember <── review <────────────┘
-```
 
-| Command | What it does |
+## 🔁 How it works
+
+<p align="center">
+  <img src="docs/assets/loop.svg" alt="Learn, edit, review, and keep the rules for next time" width="100%">
+</p>
+
+## ✨ Why EditLikeMe
+
+| | |
 |---|---|
-| `learn` | Reads a finished timeline: cut rhythm, transitions, titles, transition sounds, overlays and outro. |
-| `analyze` | Finds silences, picture changes and what is said in the raw footage (Whisper, on your computer). |
-| `edit` | Applies the agent's plan to your raw timeline, in your style. |
-| `review` | Compares that edit with your final version and lists what you changed. |
-| `remember` | Saves why you changed it, as a rule for next time. |
+| 🎬 **Stays editable** | Real DaVinci transitions and titles, not generic ones |
+| 🆓 **No Studio licence** | You import and export the files yourself |
+| 🧠 **Learns from your fixes** | It asks why and saves the answer as a rule |
+| 🔒 **Local tool** | Your footage is never uploaded or overwritten by it |
 
-The cutting decisions are made by the AI agent you already use (Claude Code,
-Codex, Cursor or another that can run commands). EditLikeMe gives it the facts
-and builds the timeline. It does not call any AI service itself.
+<details>
+<summary><b>🛠️ Install and run the commands yourself</b></summary>
 
-## Install
+<br>
 
-You need Python 3.10 or newer. `analyze` also needs
-[ffmpeg](https://ffmpeg.org/) on your `PATH`.
+You need Python 3.10 or newer, and [ffmpeg](https://ffmpeg.org/) for `analyze`.
 
 ```bash
 git clone https://github.com/Juanan242/editlikeme.git
@@ -52,76 +56,44 @@ cd editlikeme
 pip install -e ".[transcribe]"
 ```
 
-Leave out `[transcribe]` if you don't want speech recognition. If your system
-does not find the `editlikeme` command, use `python -m editlikeme`.
-
-## First edit
-
-To get a `.drt` out of DaVinci Resolve, select a timeline and use
-*File > Export > Timeline*.
-
-**1. Teach it your style** with a video you are happy with:
+In DaVinci Resolve, export a timeline with *File > Export > Timeline* (`.drt`).
+The raw timeline must come from the project where you will import the result.
 
 ```bash
-editlikeme learn my-finished-video.drt --out my-style
+editlikeme learn finished.drt --out my-style
+editlikeme analyze footage.mkv --out my-analysis --language en
+# your agent writes plan.json from those two folders
+editlikeme edit raw.drt --plan plan.json --style my-style --out my-edit
+editlikeme review my-edit/edited.drt final.drt --out my-review
+editlikeme remember "Keep the reaction after a KO" --style my-style
 ```
 
-**2. Prepare the new footage.** In the project where you want the result, put
-the raw files on a new timeline and export it as `raw.drt`. Then:
+Import `my-edit/edited.drt` with *File > Import > Timeline*. For its markers,
+right-click that timeline in the Media Pool and choose
+*Timelines > Import > Timeline Markers from EDL*.
 
-```bash
-editlikeme analyze raw-footage.mkv --out my-analysis --language en
-```
+Formats: [style](docs/style-format.md) · [analysis](docs/analysis-format.md) ·
+[plan](docs/plan-format.md) · [review](docs/review-format.md)
 
-**3. Ask your agent**, from this folder. For example:
+</details>
 
-> Read `docs/plan-format.md`, `my-style/style.json`, `my-style/rules.json` if it
-> exists and `my-analysis/analysis.json`. Write `plan.json` to edit this footage
-> the way I do. Ask me when you are not sure, or add a marker. Then run
-> `editlikeme edit raw.drt --plan plan.json --style my-style --out my-edit`.
+<details>
+<summary><b>🚧 Early version: what it does not do yet</b></summary>
 
-**4. Import the result.** Use *File > Import > Timeline* for
-`my-edit/edited.drt`. For the markers, right-click the new timeline in the Media
-Pool and choose *Timelines > Import > Timeline Markers from EDL*, then pick
-`my-edit/markers.edl`.
+<br>
 
-**5. Fix it, then teach it.** Export your final version and compare:
+- Tested with DaVinci Resolve 21.0.2 on Windows. macOS has not been tried.
+- It does not separate voice from game sound or change volume.
+- Frame rates must be whole numbers (not 29.97 or 59.94).
+- `review` does not report reordered clips or changed markers.
+- It does not render or upload videos.
+- What your agent reads, such as the transcript, goes to that agent's provider.
+  The style folder holds a copy of your timeline, so keep it private.
 
-```bash
-editlikeme review my-edit/edited.drt final.drt --markers my-edit/markers.edl --out my-review
-editlikeme remember "Keep the reaction after a KO" --why "it is the best part" --style my-style
-```
+</details>
 
-## What it does not do yet
+## 🤝 Contributing
 
-- It does not separate voice from game sound or change volume. If one audio
-  stream is a mix that already has your voice, put the separated files on the
-  raw timeline yourself.
-- Frame rates must be whole numbers (30 or 60, not 29.97 or 59.94).
-- Markers are imported by hand, from the EDL file.
-- `review` does not report clips you reordered or markers you changed.
-- It does not render or upload anything.
+Bug reports and small pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Privacy
-
-Your footage stays on your computer, and the speech model runs there too (it is
-downloaded once). Whatever your AI agent reads, such as the transcript, goes to
-that agent's provider. The style folder holds a copy of your timeline, so keep
-it private.
-
-## Formats
-
-[`style.json`](docs/style-format.md) ·
-[`analysis.json`](docs/analysis-format.md) ·
-[`plan.json`](docs/plan-format.md) ·
-[`review.json` and rules](docs/review-format.md)
-
-## Contributing
-
-Bug reports and small pull requests are welcome. See
-[CONTRIBUTING.md](CONTRIBUTING.md). Timelines from other DaVinci versions and
-from macOS are especially useful, made with test media only.
-
-## Licence
-
-[MIT](LICENSE). Not affiliated with Blackmagic Design.
+<sub>[MIT](LICENSE) licence. Not affiliated with Blackmagic Design.</sub>
