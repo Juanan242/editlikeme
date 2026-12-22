@@ -13,8 +13,8 @@ editlikeme edit raw.drt --plan plan.json --style my-style --analysis my-analysis
 
 It writes `edited.drt` and, if the plan has markers, `markers.edl` in the
 output folder. Nothing it reads is changed. Import `edited.drt` with *File >
-Import > Timeline* and the markers with *File > Import > Timeline Markers from
-EDL*. (Markers are written as an EDL because DaVinci keeps them in a part of
+Import > Timeline*. For the markers, right-click that timeline in the Media Pool
+and choose *Timelines > Import > Timeline Markers from EDL*. (Markers are written as an EDL because DaVinci keeps them in a part of
 the `.drt` that cannot be written safely.)
 
 Read `rules.json` in the style folder (see `review-format.md`) before writing a
