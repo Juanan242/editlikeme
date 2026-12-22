@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Juanan242/editlikeme/actions/workflows/tests.yml"><img src="https://github.com/Juanan242/editlikeme/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/DaVinci%20Resolve-free%20version-ff6b6b" alt="Works with the free version of DaVinci Resolve">
-  <img src="https://img.shields.io/badge/python-3.10%2B-4f7cff" alt="Python 3.10 or newer">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2fbf8f" alt="MIT licence"></a>
+  <a href="https://github.com/Juanan242/editlikeme/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Juanan242/editlikeme/tests.yml?branch=main&label=tests&style=flat&colorA=111111" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/DaVinci%20Resolve-free%20version-4f7cff?style=flat&colorA=111111&colorB=4f7cff" alt="Works with the free version of DaVinci Resolve">
+  <img src="https://img.shields.io/badge/python-3.10%2B-4f7cff?style=flat&colorA=111111&colorB=4f7cff" alt="Python 3.10 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f7cff?style=flat&colorA=111111&colorB=4f7cff" alt="MIT licence"></a>
 </p>
 
 <p align="center">
@@ -14,11 +14,20 @@
 </p>
 
 <p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#why-editlikeme">Why EditLikeMe</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
   <img src="docs/assets/timeline.svg" alt="Illustration: raw footage is cut, then titles, transitions, sounds and overlays are added" width="100%">
   <br><sub>Illustration of one edit</sub>
 </p>
 
-## ⚡ Try it
+## Try it
 
 Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
 
@@ -28,23 +37,25 @@ Then learn my editing style from a finished timeline and help me edit my next vi
 Tell me what to export from DaVinci Resolve, and ask me when you are not sure.
 ```
 
-## 🔁 How it works
+## How it works
 
 <p align="center">
   <img src="docs/assets/loop.svg" alt="Learn, edit, review, and keep the rules for next time" width="100%">
 </p>
 
-## ✨ Why EditLikeMe
+## Why EditLikeMe
 
 | | |
 |---|---|
-| 🎬 **Stays editable** | Real DaVinci transitions and titles, not generic ones |
-| 🆓 **No Studio licence** | You import and export the files yourself |
-| 🧠 **Learns from your fixes** | It asks why and saves the answer as a rule |
-| 🔒 **Local tool** | Your footage is never uploaded or overwritten by it |
+| **Stays editable** | Real DaVinci transitions and titles, not generic ones |
+| **No Studio licence** | You import and export the files yourself |
+| **Learns from your fixes** | It asks why and saves the answer as a rule |
+| **Local tool** | Your footage is never uploaded or overwritten by it |
+
+## Install
 
 <details>
-<summary><b>🛠️ Install and run the commands yourself</b></summary>
+<summary>Install and run the commands yourself</summary>
 
 <br>
 
@@ -77,8 +88,10 @@ Formats: [style](docs/style-format.md) · [analysis](docs/analysis-format.md) ·
 
 </details>
 
+## Limitations
+
 <details>
-<summary><b>🚧 Early version: what it does not do yet</b></summary>
+<summary>Early version: what it does not do yet</summary>
 
 <br>
 
@@ -92,7 +105,7 @@ Formats: [style](docs/style-format.md) · [analysis](docs/analysis-format.md) ·
 
 </details>
 
-## 🤝 Contributing
+## Contributing
 
 Bug reports and small pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
