@@ -79,6 +79,13 @@ editlikeme review my-edit/edited.drt final.drt --out my-review
 editlikeme remember "Keep the reaction after a KO" --style my-style
 ```
 
+Using Claude Code? Copy the [agent skill](skills/editlikeme/SKILL.md) so it
+knows the whole flow:
+
+```bash
+cp -r skills/editlikeme ~/.claude/skills/
+```
+
 Import `my-edit/edited.drt` with *File > Import > Timeline*. For its markers,
 right-click that timeline in the Media Pool and choose
 *Timelines > Import > Timeline Markers from EDL*.
