@@ -1,10 +1,12 @@
+import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from editlikeme import __version__
-from editlikeme.cli import COMMANDS, main
+from editlikeme.cli import COMMANDS, build_parser, main
 
 
 def test_version(capsys):
@@ -38,3 +40,16 @@ def test_runs_as_module():
     )
     assert result.returncode == 0
     assert __version__ in result.stdout
+
+
+def test_the_skill_only_uses_commands_and_options_that_exist():
+    skill = (Path(__file__).parents[1] / "skills" / "editlikeme" / "SKILL.md").read_text("utf-8")
+    commands = [
+        shlex.split(line)
+        for line in skill.splitlines()
+        if line.startswith("editlikeme ") and not line.startswith("editlikeme `")
+    ]
+    assert {words[1] for words in commands} == set(COMMANDS)
+    parser = build_parser()
+    for words in commands:
+        parser.parse_args(words[1:])
