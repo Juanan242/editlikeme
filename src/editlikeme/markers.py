@@ -2,8 +2,8 @@
 
 DaVinci Resolve keeps the markers of a timeline in a compressed block of the
 ``.drt`` that cannot be written safely. It can import them from an EDL
-(*File > Import > Timeline Markers from EDL*), so ``edit`` writes
-``markers.edl`` next to ``edited.drt``.
+(right-click the timeline in the Media Pool, *Timelines > Import > Timeline
+Markers from EDL*), so ``edit`` writes ``markers.edl`` next to ``edited.drt``.
 """
 
 from __future__ import annotations

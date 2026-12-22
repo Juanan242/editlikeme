@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="EditLikeMe: teach your AI agent to edit like you">
+<title>EditLikeMe: teach your AI agent to edit like you</title>
+<rect x="0" y="0" width="1200" height="320" rx="20" fill="#0f1117" />
+<rect x="60" y="236" width="210" height="24" rx="5" fill="#4f7cff" opacity="0.9"/>
+<rect x="278" y="236" width="130" height="24" rx="5" fill="#4f7cff" opacity="0.9"/>
+<rect x="416" y="236" width="260" height="24" rx="5" fill="#4f7cff" opacity="0.9"/>
+<rect x="684" y="236" width="170" height="24" rx="5" fill="#4f7cff" opacity="0.9"/>
+<rect x="862" y="236" width="278" height="24" rx="5" fill="#4f7cff" opacity="0.9"/>
+<rect x="60" y="268" width="348" height="24" rx="5" fill="#2fbf8f" opacity="0.9"/>
+<rect x="416" y="268" width="438" height="24" rx="5" fill="#2fbf8f" opacity="0.9"/>
+<rect x="862" y="268" width="278" height="24" rx="5" fill="#2fbf8f" opacity="0.9"/>
+<path d="M262 236 L286 236 L262 260 L286 260 Z" fill="#c56cf0"/>
+<path d="M668 236 L692 236 L668 260 L692 260 Z" fill="#c56cf0"/>
+<path d="M846 236 L870 236 L846 260 L870 260 Z" fill="#c56cf0"/>
+<path d="M545 224 v78" stroke="#ff4d4d" stroke-width="3"/><path d="M536 216 h18 l-9 13z" fill="#ff4d4d"/>
+<text x="600" y="112" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="82" font-weight="800" fill="#f2f4f8" text-anchor="middle" >Edit<tspan fill="#4f7cff">Like</tspan>Me</text>
+<text x="600" y="162" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="500" fill="#f2f4f8" text-anchor="middle" >Teach your AI agent to edit like you</text>
+<text x="600" y="200" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="20" font-weight="400" fill="#9aa3b5" text-anchor="middle" >Native timelines for the free version of DaVinci Resolve</text>
+</svg>
