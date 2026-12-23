@@ -33,6 +33,10 @@ SEQUENCE_PREFIX = "SeqContainer/"
 # reject. They are renamed while the file is in memory and restored on write.
 _TAG_NAME = re.compile(rb"</?[A-Za-z_][\w.-]*(?:::[\w.-]+)+")
 _COLONS = "_dc._"
+_POOL_NAME = "MpFolder.xml"
+_POOL_MASTER = "MediaPool/Master/" + _POOL_NAME
+_POOL_CLIP = re.compile(rb'<(Sm2Mp\w*Clip) DbId="([^"]+)">')
+_POOL_UNIQUE = re.compile(rb"<UniqueMediaPoolItemId>([^<]+)</UniqueMediaPoolItemId>")
 _FRAMES = re.compile(r"^(-?\d+)(?:\|([0-9a-fA-F]+))?$")
 
 
@@ -380,6 +384,55 @@ class Drt:
                 found.append(Track(wrapper[0], kind, len(found) + 1, self))
         return found
 
+    def adopt_media(self, source: Drt) -> list[str]:
+        """Bring along the media of clips that were copied from ``source``.
+
+        A clip points to its media by an id of the media pool list inside the
+        same ``.drt``, and DaVinci gives new ids in every export. For each clip
+        whose id is not in this file, point it to the same media if this file
+        has it, or copy its entry from ``source``. Returns the names of the
+        clips whose media neither file lists.
+        """
+        own = self._pool()
+        theirs = source._pool()
+        same = {unique: clip_id for clip_id, (_, unique) in own.items() if unique}
+        master = next((e for e in self._entries if e.info.filename == _POOL_MASTER), None)
+        missing: list[str] = []
+        for wrapper in self._root.iter():
+            reference = wrapper.find("MediaRef")
+            if reference is None or not reference.text or reference.text in own:
+                continue
+            found = theirs.get(reference.text)
+            if found is None or master is None:
+                missing.append(wrapper.findtext("Name") or reference.text)
+                continue
+            block, unique = found
+            if unique in same:
+                reference.text = same[unique]
+            else:
+                _add_to_pool(master, block)
+                own[reference.text] = found
+                if unique:
+                    same[unique] = reference.text
+            self._touch()
+        return missing
+
+    def _pool(self) -> dict[str, tuple[bytes, bytes | None]]:
+        """Media pool clips of this file: id to (XML block, id that stays between exports)."""
+        clips: dict[str, tuple[bytes, bytes | None]] = {}
+        for entry in self._entries:
+            if not entry.info.filename.endswith(_POOL_NAME):
+                continue
+            for match in _POOL_CLIP.finditer(entry.data):
+                closing = b"</" + match.group(1) + b">"
+                end = entry.data.find(closing, match.end())
+                if end == -1:
+                    continue
+                block = entry.data[match.start() : end + len(closing)]
+                unique = _POOL_UNIQUE.search(block)
+                clips[match.group(2).decode()] = (block, unique.group(1) if unique else None)
+        return clips
+
     def to_bytes(self) -> bytes:
         """The timeline XML as it will be written."""
         if not self._dirty:
@@ -408,6 +461,21 @@ class Drt:
         finally:
             temporary.unlink(missing_ok=True)
         return path
+
+
+def _add_to_pool(master: _Entry, block: bytes) -> None:
+    """Add a media pool clip to the top folder, keeping the rest byte for byte."""
+    folder = re.search(rb'<Sm2MpFolder DbId="([^"]+)"', master.data)
+    end = master.data.rfind(b"</MediaVec>")
+    if folder is None or end == -1:
+        raise DrtError("the media pool list has no place for more clips")
+    block = re.sub(
+        rb"<MpFolder>[^<]*</MpFolder>", b"<MpFolder>" + folder.group(1) + b"</MpFolder>", block
+    )
+    newline = b"\r\n" if b"\r\n" in master.data else b"\n"
+    line = master.data.rfind(b"\n", 0, end) + 1
+    element = newline.join([b"  <Element>", b"   " + block, b"  </Element>", b""])
+    master.data = master.data[:line] + element + master.data[line:]
 
 
 def _start_of(wrapper: ET.Element) -> int:

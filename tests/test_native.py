@@ -1,3 +1,4 @@
+import zlib
 from pathlib import Path
 
 import pytest
@@ -120,13 +121,23 @@ def test_unknown_names_and_tracks_are_refused():
         add_title(drt, template, "X", 0, 30, track="V9")
 
 
-def test_a_title_text_that_cannot_be_stored_is_refused():
+def test_a_title_text_that_that_is_not_unicode_is_refused():
     drt, template = Drt.read(BASE), Template.read(TEMPLATE)
     with pytest.raises(DrtError):
-        add_title(drt, template, "HELLO \U0001f600", 0, 30)
+        add_title(drt, template, "\ud800", 0, 30)
 
 
 def test_only_titles_have_text():
     drt = Drt.read(BASE)
     with pytest.raises(DrtError, match="not a title"):
         get_title_text(drt.video_tracks[0].items[0])
+
+
+def test_accents_are_stored_as_utf8():
+    drt = Drt.read(BASE)
+    add_title(drt, Template.read(TEMPLATE), "FUSIÓN", 0, 60)
+    title = next(i for t in drt.video_tracks for i in t if i.kind == ItemKind.TITLE)
+    raw = bytes.fromhex(next(title.element.iter("CompositionBA")).text)
+    data = zlib.decompress(raw[4:])
+    inner = data[data.index(b"\x00", data.index(b"Composition {")) + 5 :]
+    assert "FUSIÓN".encode() in zlib.decompress(inner)

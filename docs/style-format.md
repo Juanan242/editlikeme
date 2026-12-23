@@ -24,7 +24,7 @@ Frame numbers are relative to the start of the timeline. Nothing in
 | `learned_from` | `resolve_version`, `length_frames`, `fps` (`value` and `source`: `media` or `given`), and the number of items on each track. |
 | `cuts` | `clips` on the main video track, `clip_frames` (length spread) and `cuts_per_minute` when the frame rate is known. |
 | `transitions` | One entry per transition: `name` (as DaVinci shows it, depends on its language), `type` (internal, for example `Push`), `count`, `duration_frames`, `placement` and `at_frames`. |
-| `titles` | One entry per title style and track: `name`, `track`, `count`, `duration_frames`, `characters` (length of the text) and `start_frames`. |
+| `titles` | One entry per title style and track: `name`, `track`, `count`, `duration_frames`, `characters` (length of the text), `start_frames` and `uppercase` (whether all their text is in capitals). |
 | `transition_sounds` | Sounds on a sound-effects track placed at transitions: `name`, `track`, `count`, `duration_frames`, `offset_from_transition_start` and `with_transitions` (how many times next to each transition). |
 | `overlays` | Clips on video tracks above the main one that are not titles (gifs, logos): `name`, `track`, `count`, `duration_frames`, `start_frames`. |
 | `outro` | The last clip when it comes from a file used nowhere else on the main track: `name`, `duration_frames`, `start_frame`. Otherwise `null`. |

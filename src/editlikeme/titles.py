@@ -18,6 +18,9 @@ from .drt import DrtError, Item, ItemKind
 __all__ = ["get_title_text", "set_title"]
 
 _STYLED = re.compile(r'StyledText = Input \{ Value = "((?:[^"\\]|\\.)*)", \}', re.S)
+# DaVinci stores the composition as UTF-8. ``surrogateescape`` keeps any byte that
+# is not, so it is written back unchanged.
+_ENCODING = ("utf-8", "surrogateescape")
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}
 
 
@@ -57,10 +60,10 @@ def set_title(item: Item, *, text: str | None = None, duration: int | None = Non
             lambda _: f'StyledText = Input {{ Value = "{escaped}", }}', inner, count=1
         )
     try:
-        inner_bytes = inner.encode("latin-1")
-        comp_bytes = comp.encode("latin-1")
+        inner_bytes = inner.encode(*_ENCODING)
+        comp_bytes = comp.encode(*_ENCODING)
     except UnicodeEncodeError as error:
-        raise DrtError("the title text has characters DaVinci cannot store here") from error
+        raise DrtError("the title text is not valid Unicode") from error
     data = (
         comp_bytes + b"\x00" + struct.pack("<I", len(inner_bytes)) + zlib.compress(inner_bytes, 9)
     )
@@ -89,8 +92,8 @@ def _open(item: Item) -> tuple[bytes, str, str]:
         header = out[: start - 4]
         data = out[start:]
         end = data.index(b"\x00")
-        comp = data[:end].decode("latin-1")
-        inner = zlib.decompress(data[end + 5 :]).decode("latin-1")
+        comp = data[:end].decode(*_ENCODING)
+        inner = zlib.decompress(data[end + 5 :]).decode(*_ENCODING)
     except (zlib.error, ValueError, struct.error) as error:
         raise DrtError("cannot read the title composition") from error
     return header, comp, inner

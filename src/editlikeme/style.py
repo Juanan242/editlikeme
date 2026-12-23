@@ -155,12 +155,14 @@ def _titles(drt: Drt, origin: int) -> list[dict]:
                 groups.setdefault((item.name or "", track.label), []).append(item)
     found = []
     for (name, label), group in groups.items():
-        sizes = []
+        texts = []
         for item in group:
             try:
-                sizes.append(len(get_title_text(item)))
+                texts.append(get_title_text(item))
             except DrtError:
                 pass
+        sizes = [len(text) for text in texts]
+        lettered = [text for text in texts if any(c.isalpha() for c in text)]
         found.append(
             {
                 "name": name,
@@ -169,6 +171,7 @@ def _titles(drt: Drt, origin: int) -> list[dict]:
                 "duration_frames": _spread([i.duration for i in group]),
                 "characters": _spread(sizes) if sizes else None,
                 "start_frames": [i.start - origin for i in group],
+                "uppercase": bool(lettered) and all(t == t.upper() for t in lettered),
             }
         )
     return sorted(found, key=lambda t: (-t["count"], t["name"]))

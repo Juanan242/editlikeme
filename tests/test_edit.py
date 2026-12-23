@@ -1,4 +1,7 @@
 import json
+import re
+import uuid
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -215,3 +218,54 @@ def test_the_edit_command_reports_a_bad_plan(style, tmp_path, capsys):
     )
     assert code == 1
     assert "no transition" in capsys.readouterr().err
+
+
+def with_new_media_ids(source, target, *, unique=False):
+    """A copy of a timeline as another export (or project) would name its media."""
+    with zipfile.ZipFile(source) as archive:
+        entries = {name: archive.read(name) for name in archive.namelist()}
+    pool = entries["MediaPool/Master/MpFolder.xml"]
+    tags = [rb'Clip DbId="([^"]+)"']
+    if unique:
+        tags.append(rb"<UniqueMediaPoolItemId>([^<]+)</UniqueMediaPoolItemId>")
+    for old in {found for tag in tags for found in re.findall(tag, pool)}:
+        new = str(uuid.uuid4()).encode()
+        entries = {name: data.replace(old, new) for name, data in entries.items()}
+    with zipfile.ZipFile(target, "w") as archive:
+        for name, data in entries.items():
+            archive.writestr(name, data)
+    return Drt.read(target)
+
+
+def unlisted_media(path):
+    """Media ids used on the timeline that the file's media pool does not list."""
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        timeline = next(n for n in names if n.startswith("SeqContainer/"))
+        used = re.findall(rb"<MediaRef>([^<]+)</MediaRef>", archive.read(timeline))
+        pool = archive.read("MediaPool/Master/MpFolder.xml")
+    return {ref for ref in used if b'Clip DbId="' + ref + b'"' not in pool}
+
+
+def test_media_of_the_style_is_found_in_a_later_export(style, tmp_path):
+    raw = with_new_media_ids(BASE, tmp_path / "raw.drt")
+    paths = write_edit(build_edit(raw, Plan.from_dict(PLAN), style), tmp_path / "out")
+    assert unlisted_media(paths[0]) == set()
+
+
+def test_media_of_the_style_travels_to_another_project(style, tmp_path):
+    raw = with_new_media_ids(BASE, tmp_path / "raw.drt", unique=True)
+    result = build_edit(raw, Plan.from_dict(PLAN), style)
+    paths = write_edit(result, tmp_path / "out")
+    assert unlisted_media(paths[0]) == set()
+    assert result.warnings == []
+    with zipfile.ZipFile(paths[0]) as archive:
+        pool = archive.read("MediaPool/Master/MpFolder.xml")
+    folder = re.search(rb'<Sm2MpFolder DbId="([^"]+)"', pool).group(1)
+    assert set(re.findall(rb"<MpFolder>([^<]+)</MpFolder>", pool)) == {folder}
+
+
+def test_a_clip_left_too_short_is_reported(style):
+    plan = {"format": 1, "remove": [{"start": 0.05, "end": 1.0}]}
+    result = build(plan, style)
+    assert any("only 3 frame(s)" in warning for warning in result.warnings)
