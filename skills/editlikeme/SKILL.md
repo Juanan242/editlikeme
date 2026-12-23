@@ -75,7 +75,8 @@ language. If the transcript has many wrong words, run it again with
    `my-style/rules.json`. Every rule there is something they corrected before.
 2. A silence in `analysis.json` is a candidate, not a decision. Look at frames
    (ffmpeg) before cutting a stretch where something may happen on screen.
-3. Write `plan.json`. All times are seconds in the raw timeline.
+3. Write `plan.json`. All times are seconds in the raw timeline. If a title
+   style has `uppercase: true`, write its text in capitals.
 4. Build the timeline:
 
 ```bash

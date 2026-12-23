@@ -44,6 +44,7 @@ def test_learn_describes_the_titles(edited):
     assert title["duration_frames"] == {"typical": 70, "min": 60, "max": 80}
     assert title["characters"] == {"typical": 6, "min": 2, "max": 11}
     assert title["start_frames"] == [6, 100]
+    assert isinstance(title["uppercase"], bool)
 
 
 def test_learn_describes_the_sounds_at_transitions(edited):
