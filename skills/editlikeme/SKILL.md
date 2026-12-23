@@ -36,6 +36,10 @@ Ask for a finished timeline they are happy with.
 editlikeme learn finished.drt --out my-style
 ```
 
+`edit` can only use transitions, titles, sounds and overlays that this
+timeline has. If the user or their rules ask for one that is missing, ask for a
+finished timeline that has it.
+
 Read `my-style/style.json` and tell the user in a few lines what you found:
 transitions, titles, sounds, overlays and outro. Ask what is wrong or missing.
 
@@ -49,12 +53,23 @@ is a mix that already contains their voice, tell them before exporting: the
 separated voice and game files must be on the timeline, or muting a phrase on
 the voice track will not silence it.
 
+To separate them, list the streams with `ffprobe footage.mkv`. If stream 0 is
+the mix and stream 1 the voice alone:
+
+```bash
+ffmpeg -i footage.mkv -map 0:a:1 voice.wav
+ffmpeg -i footage.mkv -filter_complex "[0:a:1]volume=-1[v];[0:a:0][v]amix=inputs=2:normalize=0" game.wav
+```
+
+Check by numbers or by asking the user that `game.wav` has no voice left.
+
 ```bash
 editlikeme analyze footage.mkv --out my-analysis --language en
 ```
 
 Give several files in the order they have on the timeline, and pass the spoken
-language. Then:
+language. If the transcript has many wrong words, run it again with
+`--model turbo`, and do not cut or mute on doubtful text alone. Then:
 
 1. Read `my-style/style.json`, `my-analysis/analysis.json` and, if it exists,
    `my-style/rules.json`. Every rule there is something they corrected before.

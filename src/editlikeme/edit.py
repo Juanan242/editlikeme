@@ -108,6 +108,17 @@ def build_edit(
     except DrtError as error:
         raise PlanError(str(error)) from error
 
+    for name in raw.adopt_media(template.drt):
+        result.warnings.append(f"{name!r} will show as offline: its media is not listed")
+    for track in raw.video_tracks:
+        for item in track:
+            if item.kind == ItemKind.VIDEO_CLIP and item.duration < rate // 10:
+                at = (item.start - origin) / rate
+                result.warnings.append(
+                    f"a clip of only {item.duration} frame(s) is left at {at:.2f} s "
+                    f"on {track.label}; check the cuts next to it"
+                )
+
     for marker in plan.markers:
         frame = moved(frames(marker.time, "a marker"))
         result.markers.append((origin + min(frame, new_length), marker.note, marker.kind))
